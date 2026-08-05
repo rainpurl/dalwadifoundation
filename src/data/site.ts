@@ -1,6 +1,13 @@
 // Default site content. Staff edits (About / Contribute) are saved to KV and override these.
 export const site = {
   name: "Dalwadi Foundation",
+  // Compliance disclosures rendered in the About page footer. Deliberately static rather
+  // than KV-backed: these must not be edited or cleared from the staff portal by accident.
+  org: {
+    address: "8080 Main St, Houston, Texas",
+    registrationId: "42-2492631",
+    ownership: "This website is owned and operated directly by the Dalwadi Foundation, a 501(c)(3) nonprofit public charity.",
+  },
   about: {
     kicker: "About",
     title: "A foundation, and four pillars.",

@@ -3,6 +3,7 @@ import Page from '../layouts/Page.astro';
 import { site } from '../data/site';
 import { pillars } from '../data/pillars';
 const a = site.about;
+const org = site.org;
 const team = (site as any).team || [];
 ---
 <Page title={`About · ${site.name}`}>
@@ -44,5 +45,14 @@ const team = (site as any).team || [];
     ))}
   </div>
 
-  <p class="page-cr">&copy; Dalwadi Foundation <span class="cr-year">{new Date().getFullYear()}</span></p>
+  <!-- Compliance footer. Static values from site.org, not KV, so the portal cannot clear them.
+       The existing copyright line is preserved below, including .cr-year for live.ts. -->
+  <footer class="page-foot">
+    <address class="page-org">
+      <span class="page-org__row"><span class="page-org__k">Registered address:</span> {org.address}</span>
+      <span class="page-org__row"><span class="page-org__k">Registration ID (EIN):</span> {org.registrationId}</span>
+    </address>
+    <p class="page-org__owner">{org.ownership}</p>
+    <p class="page-cr">&copy; Dalwadi Foundation <span class="cr-year">{new Date().getFullYear()}</span></p>
+  </footer>
 </Page>

@@ -663,6 +663,27 @@ html{ overflow-x: clip; }
   color: rgba(246,243,234,.7); font-size: .78rem;
 }
 
+/* About page compliance footer: registered address, registration ID, and an explicit
+   statement of who operates the site. Sits above the existing copyright line, which keeps
+   its own markup. Text is selectable here (the global rule blocks selection) so a reviewer
+   or donor can copy the address and EIN. */
+.page-foot{
+  margin: 3.2em auto 0; padding-top: 1.5em; max-width: 560px;
+  border-top: 1px solid var(--line); text-align: center;
+  -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text;
+}
+.page-foot .page-cr{ margin: 1em 0 0; }
+.page-org{
+  display: flex; flex-direction: column; gap: .35em; align-items: center;
+  font-style: normal; font-size: .82rem; line-height: 1.5; color: var(--ink-soft);
+}
+.page-org__row{ display: block; }
+.page-org__k{ color: var(--eyebrow); }
+.page-org__owner{
+  max-width: 48ch; margin: 1em auto 0;
+  font-size: .82rem; line-height: 1.6; color: var(--ink-soft);
+}
+
 /* Studio credit at the very bottom of the staff portal */
 .studio-credit{ display: block; text-align: center; margin: 44px 0 16px; text-decoration: none; font-size: .76rem; letter-spacing: .05em; color: var(--ink-soft); opacity: .55; transition: opacity .25s ease; }
 .studio-credit:hover{ opacity: .85; }
