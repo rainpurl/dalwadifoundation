@@ -1,6 +1,8 @@
 // Default pillar content. Staff edits are saved to KV and override these at runtime.
 // EDIT: confirm every partner URL below before launch, and replace the placeholder impact numbers.
-export interface PillarLink { label: string; href: string; ghost?: boolean; }
+export interface PillarLink { label: string; href: string; ghost?: boolean; fixed?: boolean; }
+// fixed: the link lives only in code. The portal cannot edit or replace it, and saved
+// portal links skip it when they are matched to the baked buttons.
 export interface ImpactCard { stat?: string; label?: string; text?: string; }
 export interface Pillar {
   key: string; name: string; title: string; body: string;
@@ -28,7 +30,7 @@ export const pillars: Pillar[] = [
     body: "We invest in the next generation of leaders through the Conrad N. Hilton College at the University of Houston.",
     links: [
       { label: "Explore Hilton College", href: "https://www.uh.edu/hilton-college/" },
-      { label: "Dhātu Learning", href: "https://dhatu.dalwadi.org", ghost: true },
+      { label: "Dhātu Learning", href: "https://dhatu.dalwadi.org", ghost: true, fixed: true },
     ],
     impact: [
       { stat: "30", label: "Scholarships funded" },

@@ -373,3 +373,14 @@ What changed:
 - KV note: pillar content saved through the portal lives in KV and overrides these defaults. If the saved Education pillar lists only the Hilton link, `live.ts` leaves the baked second button as is (it only patches links that exist in the saved data), and the Dhātu button does not show in the portal's Pillars editor. Adding a second Education link in the portal would replace its label and address.
 
 Files changed this run: `src/data/pillars.ts`, `functions/_lib/defaults.js`, `HANDOFF.md`.
+
+## Changelog 2026-12-04 (fix): Dhātu button is now a fixed link
+
+What went wrong: the saved Education pillar in KV already had a second link ("Explore HISD"). After the page loaded, `live.ts` matched it to the baked Dhātu button by position (`education.1`) and replaced its label and address, so visitors saw "Explore HISD" instead of "Dhātu Learning".
+
+What changed:
+- `PillarLink` has a new optional `fixed` flag. A fixed link lives only in code: `Towers.astro` gives it no `data-plink`, so `live.ts` never patches it. Portal links still match baked buttons by position, counting only non-fixed links, so the Hilton button stays `education.0`.
+- The Dhātu button is marked `fixed: true` in `src/data/pillars.ts` and removed from `functions/_lib/defaults.js`, since the portal no longer controls it. To change or remove it, edit `src/data/pillars.ts`.
+- Found, not changed: saved portal links beyond the number of baked buttons never show on the site. Today that hides "Explore HISD" (Education) and "Visit New Hope" and "Visit The Landing" (Domestic Safety).
+
+Files changed this run: `src/data/pillars.ts`, `src/components/Towers.astro`, `functions/_lib/defaults.js`, `HANDOFF.md`.

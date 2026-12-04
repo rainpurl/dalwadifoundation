@@ -27,7 +27,6 @@ export const DEFAULT_CONTENT = {
       body: "We invest in the next generation of leaders through the Conrad N. Hilton College at the University of Houston.",
       links: [
         { label: "Explore Hilton College", href: "https://www.uh.edu/hilton-college/" },
-        { label: "Dhātu Learning", href: "https://dhatu.dalwadi.org", ghost: true },
       ],
       impact: [
         { stat: "30", label: "Scholarships funded" },
