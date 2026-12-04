@@ -368,7 +368,7 @@ Files changed this run: `src/styles/global.css`, `HANDOFF.md`. The old copy in t
 ## Changelog 2026-12-04: Dhātu link in the Education pillar
 
 What changed:
-- The Education pillar has a second, quieter button under "Explore Hilton College": "Learn Gujarati with Dhātu", linking to https://dhatu.dalwadi.org (opens in a new tab). It is a plain silver `metal--sm` link with no arrow (`ghost: true`) and no brand hover colour, the same treatment as HAWC under Daya. Added to the education `links` in `src/data/pillars.ts` and mirrored in `functions/_lib/defaults.js`.
+- The Education pillar has a second, quieter button under "Explore Hilton College": "Dhātu Learning", linking to https://dhatu.dalwadi.org (opens in a new tab). It is a plain silver `metal--sm` link with no arrow (`ghost: true`) and no brand hover colour, the same treatment as HAWC under Daya. Added to the education `links` in `src/data/pillars.ts` and mirrored in `functions/_lib/defaults.js`.
 - Why: it lets visitors (and CES credential reviewers) see from dalwadi.org that the Foundation publishes Dhātu.
 - KV note: pillar content saved through the portal lives in KV and overrides these defaults. If the saved Education pillar lists only the Hilton link, `live.ts` leaves the baked second button as is (it only patches links that exist in the saved data), and the Dhātu button does not show in the portal's Pillars editor. Adding a second Education link in the portal would replace its label and address.
 
