@@ -374,13 +374,15 @@ What changed:
 
 Files changed this run: `src/data/pillars.ts`, `functions/_lib/defaults.js`, `HANDOFF.md`.
 
-## Changelog 2026-12-04 (fix): Dhātu button is now a fixed link
+## Changelog 2026-12-04 (fix): Dhātu button is now a fixed link, and every portal link shows
 
 What went wrong: the saved Education pillar in KV already had a second link ("Explore HISD"). After the page loaded, `live.ts` matched it to the baked Dhātu button by position (`education.1`) and replaced its label and address, so visitors saw "Explore HISD" instead of "Dhātu Learning".
 
 What changed:
 - `PillarLink` has a new optional `fixed` flag. A fixed link lives only in code: `Towers.astro` gives it no `data-plink`, so `live.ts` never patches it. Portal links still match baked buttons by position, counting only non-fixed links, so the Hilton button stays `education.0`.
 - The Dhātu button is marked `fixed: true` in `src/data/pillars.ts` and removed from `functions/_lib/defaults.js`, since the portal no longer controls it. To change or remove it, edit `src/data/pillars.ts`.
-- Found, not changed: saved portal links beyond the number of baked buttons never show on the site. Today that hides "Explore HISD" (Education) and "Visit New Hope" and "Visit The Landing" (Domestic Safety).
+- Every link saved in the portal now shows. Before, `live.ts` only patched baked buttons, so saved links past the baked count never appeared ("Explore HISD" under Education, "Visit New Hope" and "Visit The Landing" under Domestic Safety). Now `live.ts` adds a button for each extra saved link, at the end of the pillar's buttons (after any fixed link), and removes baked buttons the portal no longer lists. Added buttons have no arrow, like the other secondary buttons, and keep the plain silver hover. A link whose address is not `http(s):`, `mailto:` or a same-site path is skipped (`okHref`). The pass is idempotent because `applyContent` runs twice (cached copy, then network).
+- `metal.ts` now also binds on a `metal:bind` event, which `live.ts` fires after adding buttons, so the cursor highlight works on them.
+- Layout note: each extra button makes a pillar's text panel taller, and it grows upward. At 1280x720 the Education title sits just under the logo with three buttons; more buttons there could touch the logo on short screens.
 
-Files changed this run: `src/data/pillars.ts`, `src/components/Towers.astro`, `functions/_lib/defaults.js`, `HANDOFF.md`.
+Files changed this run: `src/data/pillars.ts`, `src/components/Towers.astro`, `functions/_lib/defaults.js`, `src/scripts/live.ts`, `src/scripts/metal.ts`, `HANDOFF.md`.

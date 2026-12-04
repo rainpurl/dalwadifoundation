@@ -34,6 +34,8 @@
     if (!link){ link = document.createElement('link'); link.setAttribute('rel', 'icon'); document.head.appendChild(link); }
     link.setAttribute('href', src);
   }
+  // Pillar button addresses saved in the portal: web, mail or same-site paths only.
+  function okHref(h: any){ return /^(https?:|mailto:|\/(?!\/))/i.test(String(h || '')); }
   function reveal(){ document.documentElement.classList.remove('content-loading'); }
   // Whitelist-sanitize staff rich text before putting it on the public page: keep only basic
   // inline tags, drop every attribute except a safe href on links. Parsed with DOMParser, whose
@@ -126,8 +128,35 @@
         Array.prototype.forEach.call(tw.querySelectorAll('[data-plink]'), function(el: any){
           var parts = el.getAttribute('data-plink').split('.'); var link = p.links && p.links[+parts[1]];
           if (!link) return;
-          if (parts[2] === 'href') el.setAttribute('href', link.href); else setText(el, link.label);
+          if (parts[2] === 'href'){ if (okHref(link.href)) el.setAttribute('href', link.href); } else setText(el, link.label);
         });
+        // Show every link saved in the portal: add a button for each saved link past the baked
+        // ones, and drop buttons the portal no longer lists or whose address is not a web, mail
+        // or same-site link. Fixed links (no data-plink, such as Dhatu) are never touched.
+        // Idempotent, since applyContent runs twice (cached copy, then network).
+        var acts = tw.querySelector('.tp__actions');
+        if (acts && Array.isArray(p.links)){
+          var have: any = {};
+          Array.prototype.forEach.call(acts.querySelectorAll('a[data-plink]'), function(a: any){
+            var j = +a.getAttribute('data-plink').split('.')[1];
+            var l = p.links[j];
+            if (!l || !okHref(l.href)) a.parentNode.removeChild(a); else have[j] = 1;
+          });
+          var pk = tw.getAttribute('data-pillar'); var added = false;
+          p.links.forEach(function(l: any, j: number){
+            if (have[j] || !l || !okHref(l.href)) return;
+            var a = document.createElement('a');
+            a.className = 'metal metal--sm';
+            a.setAttribute('href', l.href);
+            a.setAttribute('data-plink', pk + '.' + j + '.href');
+            a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer');
+            var s = document.createElement('span');
+            s.setAttribute('data-plink', pk + '.' + j + '.label'); s.textContent = l.label || '';
+            a.appendChild(s); acts.appendChild(a); added = true;
+          });
+          // metal.ts binds the cursor highlight on page load; ask it to bind the new buttons too.
+          if (added) document.dispatchEvent(new Event('metal:bind'));
+        }
         // Rebuild this pillar's hidden impact cards so the impact subpage reflects edits.
         var imp = tw.querySelector('.tower__impact');
         if (imp && Array.isArray(p.impact)){

@@ -19,4 +19,6 @@
   }
   function bindAll(){ Array.prototype.forEach.call(document.querySelectorAll('.metal'), bind); }
   document.addEventListener('astro:page-load', bindAll);
+  // live.ts fires this after it adds buttons for links saved in the staff portal.
+  document.addEventListener('metal:bind', bindAll);
 })();
