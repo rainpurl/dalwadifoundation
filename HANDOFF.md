@@ -401,3 +401,19 @@ What changed:
 If staff rename a pillar later, a first-time visitor (no saved copy yet) sees the built-in name until the content request returns, usually under the homepage intro. Update the name in `src/data/pillars.ts` to keep that first paint right too.
 
 Files changed this run: `src/data/pillars.ts`, `functions/_lib/defaults.js`, `src/layouts/Base.astro`, `src/layouts/Page.astro`, `src/components/Towers.astro`, `HANDOFF.md`.
+
+## Changelog 2026-12-04 (speed): Lighter first load, no visible change
+
+What changed:
+- `public/_headers` (new): files under `/_astro/` (built JS and CSS, hashed names) are cached for a year as immutable. Before, Cloudflare Pages sent `max-age=0, must-revalidate`, so every return visit re-asked for each file.
+- `ZeffyFrame.astro`: the hidden donation iframe now starts loading after the current page has finished loading (window `load`, then an idle wait of at most 2 s), instead of at parse time on every page. It still persists across in-site navigation and is normally ready before Support opens. A full load of `/contribute` starts it at once, and so does an in-site move to Support before it has started (`astro:after-swap`). The address now sits in `data-src`; the script copies it to `src`.
+- Boot script (both layouts): when the saved site font is Cormorant, it no longer adds a second Google Fonts stylesheet for it, since the layout already links Cormorant.
+- The navigation script in `Page.astro` now matches `Base.astro` exactly (it differed by one comment). Astro re-runs an inline script whose text differs from the one on the page, so every move between a Base page and a Page page used to add another copy of the navigation listeners.
+
+Not done (bigger changes, for later):
+- Self-host the Cormorant font files instead of Google Fonts (removes two outside connections and a blocking stylesheet on a first visit).
+- Gallery photos (`/api/gallery/[id]`) run a Function and two KV reads per photo for each new visitor. Edge caching in the Function, or a public R2 bucket, would cut that.
+- `public/logo.svg` (40 KB) wraps an embedded PNG. A pure vector logo would be smaller and sharp at any size.
+- Render saved content on the server (a Pages Function with HTMLRewriter) so the first paint always matches the portal, including for first-time visitors. Costs one Function call per page view.
+
+Files changed this run: `public/_headers` (new), `src/components/ZeffyFrame.astro`, `src/layouts/Base.astro`, `src/layouts/Page.astro`, `HANDOFF.md`.

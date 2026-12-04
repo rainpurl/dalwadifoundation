@@ -32,7 +32,7 @@ const {
           if (c && c.settings && c.settings.font && c.settings.font.stack){
             var f = c.settings.font;
             document.documentElement.style.setProperty('--font', f.stack);
-            if (f.family){
+            if (f.family && f.family !== 'Cormorant'){ // Cormorant is already linked below
               var id = 'font-' + f.family.replace(/\s+/g, '-');
               if (!document.getElementById(id)){
                 var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';

@@ -25,7 +25,7 @@ const { title = site.name, description = 'Dalwadi Foundation: art, water, educat
           if (c && c.settings && c.settings.font && c.settings.font.stack){
             var f = c.settings.font;
             document.documentElement.style.setProperty('--font', f.stack);
-            if (f.family){
+            if (f.family && f.family !== 'Cormorant'){ // Cormorant is already linked below
               var id = 'font-' + f.family.replace(/\s+/g, '-');
               if (!document.getElementById(id)){
                 var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
@@ -98,7 +98,7 @@ const { title = site.name, description = 'Dalwadi Foundation: art, water, educat
         function idx(u){ var p = path(u).replace(/\/+$/, ''); if (!p) p = '/'; return (p in order) ? order[p] : 1; }
         var back = false;
         document.addEventListener('astro:before-preparation', function(e){
-          window.__dalwadiClientNav = true;
+          window.__dalwadiClientNav = true;                       // we are navigating in-site (no splash on home)
           back = idx(e.to) < idx(e.from);                         // heading toward a page on the left (lower index)
         });
         document.addEventListener('astro:before-swap', function(e){
