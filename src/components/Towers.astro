@@ -18,17 +18,22 @@ import { pillars } from '../data/pillars';
           <div class="tp__body prose" data-p={`${p.key}.body`}>{p.body}</div>
           <div class="tp__actions">
             <button class="metal metal--dark metal--sm impact-btn" type="button" data-impact-open={p.key} aria-haspopup="dialog">Our impact</button>
-            {p.links.map((l, j) => (
-              <a
-                class="metal metal--sm"
-                href={l.href}
-                data-plink={`${p.key}.${j}.href`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span data-plink={`${p.key}.${j}.label`}>{l.label}</span>{!l.ghost && <span class="arr" aria-hidden="true"> →</span>}
-              </a>
-            ))}
+            {p.links.map((l, j) => {
+              // Portal links match baked buttons by position, counting only non-fixed links.
+              // A fixed link gets no data-plink, so live.ts never overwrites it.
+              const k = p.links.slice(0, j).filter((x) => !x.fixed).length;
+              return (
+                <a
+                  class="metal metal--sm"
+                  href={l.href}
+                  data-plink={l.fixed ? undefined : `${p.key}.${k}.href`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span data-plink={l.fixed ? undefined : `${p.key}.${k}.label`}>{l.label}</span>{!l.ghost && <span class="arr" aria-hidden="true"> →</span>}
+                </a>
+              );
+            })}
           </div>
         </div>
 
@@ -53,3 +58,5 @@ import { pillars } from '../data/pillars';
     ))}
   </div>
 </main>
+<!-- Runs as soon as the columns are parsed, before first paint: saved pillar names from the last visit. -->
+<script is:inline>window.__paintPillars && window.__paintPillars(document);</script>

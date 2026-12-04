@@ -3,13 +3,28 @@
 // navigation, so it loads ONCE (in the background, hidden) and is already rendered when the
 // Support page opens, with no buffer. CSS keeps it off until a page renders .embed-wrap
 // (the Support page), then it is shown filling the area above the navbar.
+// The form only starts loading once the current page has finished loading (plus a short idle
+// wait), so it does not compete with the page itself for bandwidth and CPU. A full load of the
+// Support page, or an in-site move to it before then, starts it straight away.
 ---
 <iframe
   id="zeffy-frame"
   transition:persist="zeffydonateframe"
   title="Donation form powered by Zeffy"
-  src="https://www.zeffy.com/embed/donation-form/d-lanthropy"
+  data-src="https://www.zeffy.com/embed/donation-form/d-lanthropy"
   allowpaymentrequest
   allowtransparency="true"
-  loading="eager"
 ></iframe>
+<script is:inline>
+  (function(){
+    function start(){
+      var f = document.getElementById('zeffy-frame');
+      if (f && !f.getAttribute('src') && f.getAttribute('data-src')) f.setAttribute('src', f.getAttribute('data-src'));
+    }
+    if (document.querySelector('.embed-wrap')) start();
+    if (window.__zeffyWired) return; window.__zeffyWired = true;
+    document.addEventListener('astro:after-swap', function(){ if (document.querySelector('.embed-wrap')) start(); });
+    function soon(){ if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 2000 }); else setTimeout(start, 200); }
+    if (document.readyState === 'complete') soon(); else window.addEventListener('load', soon);
+  })();
+</script>

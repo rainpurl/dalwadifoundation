@@ -373,3 +373,47 @@ What changed:
 - KV note: pillar content saved through the portal lives in KV and overrides these defaults. If the saved Education pillar lists only the Hilton link, `live.ts` leaves the baked second button as is (it only patches links that exist in the saved data), and the Dhātu button does not show in the portal's Pillars editor. Adding a second Education link in the portal would replace its label and address.
 
 Files changed this run: `src/data/pillars.ts`, `functions/_lib/defaults.js`, `HANDOFF.md`.
+
+## Changelog 2026-12-04 (fix): Dhātu button is now a fixed link, and every portal link shows
+
+What went wrong: the saved Education pillar in KV already had a second link ("Explore HISD"). After the page loaded, `live.ts` matched it to the baked Dhātu button by position (`education.1`) and replaced its label and address, so visitors saw "Explore HISD" instead of "Dhātu Learning".
+
+What changed:
+- `PillarLink` has a new optional `fixed` flag. A fixed link lives only in code: `Towers.astro` gives it no `data-plink`, so `live.ts` never patches it. Portal links still match baked buttons by position, counting only non-fixed links, so the Hilton button stays `education.0`.
+- The Dhātu button is marked `fixed: true` in `src/data/pillars.ts` and removed from `functions/_lib/defaults.js`, since the portal no longer controls it. To change or remove it, edit `src/data/pillars.ts`.
+- Every link saved in the portal now shows. Before, `live.ts` only patched baked buttons, so saved links past the baked count never appeared ("Explore HISD" under Education, "Visit New Hope" and "Visit The Landing" under Domestic Safety). Now `live.ts` adds a button for each extra saved link, at the end of the pillar's buttons (after any fixed link), and removes baked buttons the portal no longer lists. Added buttons have no arrow, like the other secondary buttons, and keep the plain silver hover. A link whose address is not `http(s):`, `mailto:` or a same-site path is skipped (`okHref`). The pass is idempotent because `applyContent` runs twice (cached copy, then network).
+- `metal.ts` now also binds on a `metal:bind` event, which `live.ts` fires after adding buttons, so the cursor highlight works on them.
+- Layout note: each extra button makes a pillar's text panel taller, and it grows upward. At 1280x720 the Education title sits just under the logo with three buttons; more buttons there could touch the logo on short screens.
+
+Files changed this run: `src/data/pillars.ts`, `src/components/Towers.astro`, `functions/_lib/defaults.js`, `src/scripts/live.ts`, `src/scripts/metal.ts`, `HANDOFF.md`.
+
+## Changelog 2026-12-04 (fix): Pillar names no longer flash their old built-in names
+
+What went wrong: the column labels are baked into the HTML from `src/data/pillars.ts`, which still said "Art", "Water", "Education" and "Safety". The portal names ("Arts & Culture", "Water Security", "Education Access", "Domestic Safety") only arrived when `live.ts` ran. On a full load, `live.ts` is a module that runs after first paint. On an in-site visit to the homepage (from About or Support), Astro captures the incoming page for the slide before any script runs, so the old names showed during the slide and then changed.
+
+What changed:
+- `src/data/pillars.ts` and `functions/_lib/defaults.js` now carry the current portal names, so the first paint is right even with no saved copy in the browser.
+- Both layouts (`Base.astro`, `Page.astro`) define `window.__paintPillars(doc)` in the head boot script. It reads the saved copy in `localStorage` (`dalwadi-content`) and writes each pillar's name and title onto the columns, matching like `live.ts` (saved key first, then position). It only touches text, so it is safe to run more than once.
+- `Towers.astro` calls it from an inline script right after `</main>`, before first paint, so a returning visitor sees the latest saved names straight away.
+- The `astro:before-swap` handler in both layouts calls it on the incoming page, so the slide to the homepage shows the saved names.
+- The boot scripts in `Base.astro` and `Page.astro` are kept identical on purpose. Astro skips re-running an inline script whose text matches one already on the page, so keep any edit to one in the other.
+
+If staff rename a pillar later, a first-time visitor (no saved copy yet) sees the built-in name until the content request returns, usually under the homepage intro. Update the name in `src/data/pillars.ts` to keep that first paint right too.
+
+Files changed this run: `src/data/pillars.ts`, `functions/_lib/defaults.js`, `src/layouts/Base.astro`, `src/layouts/Page.astro`, `src/components/Towers.astro`, `HANDOFF.md`.
+
+## Changelog 2026-12-04 (speed): Lighter first load, no visible change
+
+What changed:
+- `public/_headers` (new): files under `/_astro/` (built JS and CSS, hashed names) are cached for a year as immutable. Before, Cloudflare Pages sent `max-age=0, must-revalidate`, so every return visit re-asked for each file.
+- `ZeffyFrame.astro`: the hidden donation iframe now starts loading after the current page has finished loading (window `load`, then an idle wait of at most 2 s), instead of at parse time on every page. It still persists across in-site navigation and is normally ready before Support opens. A full load of `/contribute` starts it at once, and so does an in-site move to Support before it has started (`astro:after-swap`). The address now sits in `data-src`; the script copies it to `src`.
+- Boot script (both layouts): when the saved site font is Cormorant, it no longer adds a second Google Fonts stylesheet for it, since the layout already links Cormorant.
+- The navigation script in `Page.astro` now matches `Base.astro` exactly (it differed by one comment). Astro re-runs an inline script whose text differs from the one on the page, so every move between a Base page and a Page page used to add another copy of the navigation listeners.
+
+Not done (bigger changes, for later):
+- Self-host the Cormorant font files instead of Google Fonts (removes two outside connections and a blocking stylesheet on a first visit).
+- Gallery photos (`/api/gallery/[id]`) run a Function and two KV reads per photo for each new visitor. Edge caching in the Function, or a public R2 bucket, would cut that.
+- `public/logo.svg` (40 KB) wraps an embedded PNG. A pure vector logo would be smaller and sharp at any size.
+- Render saved content on the server (a Pages Function with HTMLRewriter) so the first paint always matches the portal, including for first-time visitors. Costs one Function call per page view.
+
+Files changed this run: `public/_headers` (new), `src/components/ZeffyFrame.astro`, `src/layouts/Base.astro`, `src/layouts/Page.astro`, `HANDOFF.md`.
