@@ -46,7 +46,7 @@ A cinematic one-page landing site for **The Dalwadi Foundation**, a nonprofit or
   1. **Public site** - static, works with zero configuration.
   2. **Staff portal** - needs a Google OAuth app, the KV binding, and secrets (see §6) before it functions.
 
-**How content flows:** the page ships with default copy baked in from `src/data/`. On load, `src/scripts/live.ts` fetches `/api/content` and patches staff-edited values into elements tagged `data-c` / `data-p` / `data-plink` / `data-href`, and applies the saved **font** and **logo**. So text/font edits made in the portal appear on the live site immediately - **but** a brand-new pillar *column* only appears after a rebuild, because the columns are generated at build time from `src/data/pillars.ts`. **Important:** see §10 on how KV content is served *wholesale*, which affects whether edits to baked defaults ever show.
+**How content flows:** the page ships with default copy baked in from `src/data/`. The three public pages (`/`, `/about/`, `/contribute/`) go through small Pages Functions (`functions/index.js`, `about.js`, `contribute.js`, all using `functions/_lib/page.js`) that put the saved content into the HTML as it is served: a JSON tag (`id="dalwadi-content"`) for the scripts, plus the plain text written straight into the markup. `src/scripts/live.ts` then patches the rest (rich text, team, About sections, added links) into elements tagged `data-c` / `data-p` / `data-plink` / `data-href`, and applies the saved **font** and **logo**, from that JSON tag with no request. Where the tag is missing (local `astro dev`, or the server step failed) it falls back to fetching `/api/content` as before. See the 2026-12-04 (first visits) changelog. So text/font edits made in the portal appear on the live site immediately - **but** a brand-new pillar *column* only appears after a rebuild, because the columns are generated at build time from `src/data/pillars.ts`. **Important:** see §10 on how KV content is served *wholesale*, which affects whether edits to baked defaults ever show.
 
 ---
 
@@ -398,7 +398,7 @@ What changed:
 - The `astro:before-swap` handler in both layouts calls it on the incoming page, so the slide to the homepage shows the saved names.
 - The boot scripts in `Base.astro` and `Page.astro` are kept identical on purpose. Astro skips re-running an inline script whose text matches one already on the page, so keep any edit to one in the other.
 
-If staff rename a pillar later, a first-time visitor (no saved copy yet) sees the built-in name until the content request returns, usually under the homepage intro. Update the name in `src/data/pillars.ts` to keep that first paint right too.
+If staff rename a pillar later, a first-time visitor (no saved copy yet) sees the built-in name until the content request returns, usually under the homepage intro. Update the name in `src/data/pillars.ts` to keep that first paint right too. (Fixed later the same day: the server now writes the saved names into the page, see the 2026-12-04 (first visits) changelog.)
 
 Files changed this run: `src/data/pillars.ts`, `functions/_lib/defaults.js`, `src/layouts/Base.astro`, `src/layouts/Page.astro`, `src/components/Towers.astro`, `HANDOFF.md`.
 
@@ -411,9 +411,40 @@ What changed:
 - The navigation script in `Page.astro` now matches `Base.astro` exactly (it differed by one comment). Astro re-runs an inline script whose text differs from the one on the page, so every move between a Base page and a Page page used to add another copy of the navigation listeners.
 
 Not done (bigger changes, for later):
-- Self-host the Cormorant font files instead of Google Fonts (removes two outside connections and a blocking stylesheet on a first visit).
+- Self-host the Cormorant font files instead of Google Fonts (removes two outside connections and a blocking stylesheet on a first visit). Done: see the 2026-12-04 (font) changelog.
 - Gallery photos (`/api/gallery/[id]`) run a Function and two KV reads per photo for each new visitor. Edge caching in the Function, or a public R2 bucket, would cut that.
 - `public/logo.svg` (40 KB) wraps an embedded PNG. A pure vector logo would be smaller and sharp at any size.
-- Render saved content on the server (a Pages Function with HTMLRewriter) so the first paint always matches the portal, including for first-time visitors. Costs one Function call per page view.
+- Render saved content on the server (a Pages Function with HTMLRewriter) so the first paint always matches the portal, including for first-time visitors. Costs one Function call per page view. Done: see the 2026-12-04 (first visits) changelog.
 
 Files changed this run: `public/_headers` (new), `src/components/ZeffyFrame.astro`, `src/layouts/Base.astro`, `src/layouts/Page.astro`, `HANDOFF.md`.
+
+## Changelog 2026-12-04 (font): Cormorant served from the site itself
+
+What changed:
+- `src/assets/fonts/` (new): Cormorant as variable woff2 files (one file covers weights 300 to 700), normal and italic, Latin and Latin Extended, from the `@fontsource-variable/cormorant` 5.3.0 package. `OFL.txt` is its license (SIL Open Font License, free to use and ship).
+- `src/styles/global.css` declares them with `@font-face` under the family name `Cormorant`, so `--font`, the fonts-loading check and the portal font setting all keep working. The build gives each file a hashed name under `/_astro/`, so `_headers` caches them for a year. The Latin Extended file only downloads when a page uses one of its letters (the long a in Dhātu, for example).
+- Both layouts drop the Google Fonts stylesheet and its two preconnects, and preload the main file (`cormorant-latin-wght-normal`) instead. The import of that file (`?url`) gives the same hashed address the CSS uses.
+- `live.ts`, `portal.ts` and the boot script never add a Google Fonts stylesheet for Cormorant. Any other family typed into Dev tools still loads from Google Fonts as before.
+
+Result: a first visit makes no connection to Google for fonts, and the text no longer waits on an outside stylesheet.
+
+## Changelog 2026-12-04 (first visits): saved content filled in on the server
+
+What went wrong: the HTML is built from `src/data/`, and the portal's saved content only arrived when `live.ts` fetched `/api/content`. A returning visitor got it from the copy saved in the browser, but a first-time visitor saw the built-in text (and no announcement bar) until that request came back.
+
+What changed:
+- `functions/index.js`, `functions/about.js`, `functions/contribute.js` (new) all call `servePage` in `functions/_lib/page.js` (new). Only these three addresses run a function (Pages routes `/about` and `/about/` alike); images, scripts and styles stay free static files.
+- `servePage` fetches the built page, reads the saved content (`getContent`, same as `/api/content`) and streams the page through HTMLRewriter:
+  - it adds `<script type="application/json" id="dalwadi-content">` with the whole content right after `<meta charset>` (with `<`, `>`, `&`, U+2028 and U+2029 escaped);
+  - it writes the saved plain text into the markup: pillar names, titles and link labels and addresses (dropping links the portal no longer lists, like `live.ts`), the announcement bar, `data-c` text, `data-href`, `data-mailto`, the logo and the copyright year. Rich text stays with `live.ts`, which sanitizes it.
+  - It strips `If-None-Match` and `If-Modified-Since` before fetching the built page and removes the `ETag` from the result, so a browser never keeps a copy with older content.
+  - If reading the content fails, the built page goes out unchanged.
+- Boot script (both layouts, still identical): `window.__servedContent(doc)` reads that JSON tag. The font and `__paintPillars` use it first and the browser's saved copy second; the early `/api/content` request only starts when the tag is missing. The `astro:before-swap` paint reads the tag on the incoming page.
+- `live.ts` `run()`: when the tag is there it applies it, saves it to `localStorage` and reveals the page with no request. Otherwise it does what it did before.
+- `Foundation.astro`: the nav links now point at `/about/` and `/contribute/`. Pages serves those pages at the trailing-slash address and redirected `/about` there, so every in-site move used to make an extra round trip (and would have run the function twice).
+
+Cost: on the free plan, Pages Functions and KV each allow 100,000 requests a day. A landing page view now runs the function for that page and for the two pages the site preloads when their nav links are on screen (`prefetchAll`, viewport), so about 3 function runs and 3 KV reads per landing, against 1 before. That covers roughly 30,000 landings a day. A move between pages can add one more run when the browser does not reuse the preloaded copy. If traffic ever gets near the limit, switch `prefetch.defaultStrategy` in `astro.config.mjs` to `'hover'`.
+
+Testing: checked with `wrangler pages dev` and local KV (routing, headers, the escaped JSON round trip, text and link rewrites), and in jsdom (no `/api/content` call on served pages, a stale browser copy loses to the served content, the swap paint uses the incoming page, and the built page alone still falls back to the request). Local `astro dev` has no functions, so it uses the fallback.
+
+Files changed this run: `src/assets/fonts/*` (new), `src/styles/global.css`, `src/layouts/Base.astro`, `src/layouts/Page.astro`, `src/scripts/live.ts`, `src/scripts/portal.ts`, `src/components/Foundation.astro`, `functions/_lib/page.js` (new), `functions/index.js` (new), `functions/about.js` (new), `functions/contribute.js` (new), `HANDOFF.md`.

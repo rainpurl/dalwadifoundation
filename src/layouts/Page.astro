@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import cormorantLatin from '../assets/fonts/cormorant-latin-wght-normal.woff2?url';
 import { ViewTransitions } from 'astro:transitions';
 import Foundation from '../components/Foundation.astro';
 import ZeffyFrame from '../components/ZeffyFrame.astro';
@@ -17,15 +18,24 @@ const { title = site.name, description = 'Dalwadi Foundation: art, water, educat
     <meta name="theme-color" content="#0c1a40" />
     <script is:inline>
       (function(){
-        // Boot: apply the cached font before first paint (no font flash for return visitors) and
-        // start the content request immediately so it overlaps the bundle download. Runs once.
+        // Boot: read the saved portal content, apply its font before first paint and get the
+        // saved pillar names ready for the columns. Runs once (in-site moves do not re-run it).
+        // The server puts the saved content in a JSON tag with id dalwadi-content near the top of
+        // each page (functions/_lib/page.js). Without that tag (local dev, or the server step
+        // failed), use the copy saved by the last visit and start the content request now, so
+        // it overlaps the bundle download.
         if (window.__dalwadiBoot) return; window.__dalwadiBoot = true;
+        window.__servedContent = function(doc){
+          try { var s = doc && doc.getElementById('dalwadi-content'); return s ? JSON.parse(s.textContent || 'null') : null; } catch (e) { return null; }
+        };
+        function saved(){ try { return JSON.parse(localStorage.getItem('dalwadi-content') || 'null'); } catch (e) { return null; } }
+        var served = window.__servedContent(document);
         try {
-          var c = JSON.parse(localStorage.getItem('dalwadi-content') || 'null');
+          var c = served || saved();
           if (c && c.settings && c.settings.font && c.settings.font.stack){
             var f = c.settings.font;
             document.documentElement.style.setProperty('--font', f.stack);
-            if (f.family && f.family !== 'Cormorant'){ // Cormorant is already linked below
+            if (f.family && f.family !== 'Cormorant'){ // Cormorant comes from this site (global.css)
               var id = 'font-' + f.family.replace(/\s+/g, '-');
               if (!document.getElementById(id)){
                 var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
@@ -35,14 +45,14 @@ const { title = site.name, description = 'Dalwadi Foundation: art, water, educat
             }
           }
         } catch (e) {}
-        try { window.__contentFetch = fetch('/api/content', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }); } catch (e) {}
+        if (!served){ try { window.__contentFetch = fetch('/api/content', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }); } catch (e) {} }
         // Write the saved pillar names and titles onto the columns before they are painted, so a
         // renamed pillar never shows its old built-in name first. Called by an inline script right
         // after the columns (full page load) and on the incoming page before an in-site swap.
         // Same matching as live.ts: saved key first, then position. live.ts still does the rest.
         window.__paintPillars = function(doc){
           try {
-            var d = JSON.parse(localStorage.getItem('dalwadi-content') || 'null');
+            var d = window.__servedContent(doc) || saved();
             var ps = d && Array.isArray(d.pillars) ? d.pillars : null;
             if (!ps) return;
             var byKey = {}; ps.forEach(function(p){ if (p && p.key) byKey[p.key] = p; });
@@ -82,9 +92,9 @@ const { title = site.name, description = 'Dalwadi Foundation: art, water, educat
       })();
     </script>
     <link rel="icon" href="/favicon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <!-- Cormorant comes from this site (see the @font-face rules in global.css). Preload the
+         main file so the text does not wait for the stylesheet to ask for it. -->
+    <link rel="preload" href={cormorantLatin} as="font" type="font/woff2" crossorigin />
     <!-- Warm the Zeffy donation embed in the background so the Support page opens with little to no load delay -->
     <link rel="preconnect" href="https://www.zeffy.com" />
     <link rel="dns-prefetch" href="https://www.zeffy.com" />
