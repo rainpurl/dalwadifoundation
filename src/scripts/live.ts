@@ -17,7 +17,7 @@
   function applyFont(f: any){
     if (!f || !f.stack) return;
     var fam = (f.family || '').trim();
-    if (fam){
+    if (fam && fam !== 'Cormorant'){ // Cormorant comes from this site (global.css)
       var id = 'font-' + fam.replace(/\s+/g, '-');
       if (!document.getElementById(id)){
         var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
@@ -210,10 +210,14 @@
     }
     buildImpactStrip(data.pillars || []);
   }
-  // Repeat visits and in-site navigation: apply cached content instantly (no flash, no wait), then
-  // refresh from the network in the background. The very first load uses the early fetch kicked off
-  // by the boot script in the page head, so the request overlaps with the bundle download.
+  // The server normally puts the saved content in the page (functions/_lib/page.js): apply it at
+  // once, with no request. Without it (local dev, or the server step failed): apply the copy saved
+  // by the last visit instantly, then refresh from the network. The first load uses the early fetch
+  // started by the boot script in the page head, so the request overlaps with the bundle download.
   function run(){
+    var w = window as any;
+    var served = w.__servedContent ? w.__servedContent(document) : null;
+    if (served){ w.__contentFetch = null; applyContent(served); writeCache(served); reveal(); return; }
     var cached = readCache();
     if (cached){ applyContent(cached); reveal(); }
     var p = (window as any).__contentFetch; (window as any).__contentFetch = null;

@@ -23,7 +23,7 @@
   function applyFont(f: any){
     if (!f || !f.stack) return;
     var fam = (f.family || "").trim();
-    if (fam){
+    if (fam && fam !== "Cormorant"){ // Cormorant comes from this site (global.css)
       var id = "font-" + fam.replace(/\s+/g, "-");
       if (!document.getElementById(id)){
         var l = document.createElement("link"); l.id = id; l.rel = "stylesheet";
