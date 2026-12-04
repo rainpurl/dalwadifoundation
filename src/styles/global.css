@@ -40,6 +40,8 @@
 input, textarea, [contenteditable="true"]{ -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text; }
 img{ -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; }
 html, body{ height: 100%; }
+/* No elastic bounce past the top or bottom of the page (also turns off pull-to-refresh on phones). */
+html, body{ overscroll-behavior-y: none; }
 /* On-brand glass cursor (blue / silver, reflective). Clickable elements use the brighter
    "lit" variant (see the rule near the end of this file). Editable fields keep a text caret. */
 html{ cursor: url('/cursor.png') 3 3, auto; }

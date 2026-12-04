@@ -357,3 +357,10 @@ Supersedes earlier notes (the doc above predates the July 2026 work; where they 
 - **Mobile bar.** The wordmark is hidden in the footer bar on phones (still shown in the splash); the About/Support buttons sit at the outer edges. Desktop shows a larger top logo.
 - **Impact cards.** Each pillar editor has a paste-to-import box: `stat | label` makes a number card, `text: ...` makes a text card, with a Replace toggle. Impact content for all four pillars was drafted from the two donation CSVs and is entered through the portal (it lives in KV, never shipped in a deploy).
 - **Standing rules.** Title/sentence case with **no `text-transform: uppercase`** anywhere (this supersedes the earlier all-caps pillar-label note if the two conflict); **no em or en dashes** anywhere in code, comments, or content.
+
+## Changelog 2026-12-03: No overscroll bounce
+
+What changed:
+- Pages no longer bounce past their top or bottom edge. `html, body{ overscroll-behavior-y: none; }` in `src/styles/global.css` turns off the elastic scroll in Safari 16 and later, Chrome, Edge and Firefox, and also turns off pull-to-refresh on phones. It covers the homepage, About, Support and the staff portal, since every page loads `global.css`. Same change as the Sneha Bhavsar site.
+
+Files changed this run: `src/styles/global.css`, `HANDOFF.md`. The old copy in the `dalwadi-foundation/` folder is not built and was left alone.
