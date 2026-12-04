@@ -26,7 +26,10 @@ export const pillars: Pillar[] = [
     ] },
   { key: "education", name: "Education", title: "The Education Pillar",
     body: "We invest in the next generation of leaders through the Conrad N. Hilton College at the University of Houston.",
-    links: [{ label: "Explore Hilton College", href: "https://www.uh.edu/hilton-college/" }],
+    links: [
+      { label: "Explore Hilton College", href: "https://www.uh.edu/hilton-college/" },
+      { label: "Dhātu Learning", href: "https://dhatu.dalwadi.org", ghost: true },
+    ],
     impact: [
       { stat: "30", label: "Scholarships funded" },
       { stat: "$120K", label: "Invested in Hilton College" },
