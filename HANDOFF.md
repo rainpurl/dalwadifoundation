@@ -386,3 +386,18 @@ What changed:
 - Layout note: each extra button makes a pillar's text panel taller, and it grows upward. At 1280x720 the Education title sits just under the logo with three buttons; more buttons there could touch the logo on short screens.
 
 Files changed this run: `src/data/pillars.ts`, `src/components/Towers.astro`, `functions/_lib/defaults.js`, `src/scripts/live.ts`, `src/scripts/metal.ts`, `HANDOFF.md`.
+
+## Changelog 2026-12-04 (fix): Pillar names no longer flash their old built-in names
+
+What went wrong: the column labels are baked into the HTML from `src/data/pillars.ts`, which still said "Art", "Water", "Education" and "Safety". The portal names ("Arts & Culture", "Water Security", "Education Access", "Domestic Safety") only arrived when `live.ts` ran. On a full load, `live.ts` is a module that runs after first paint. On an in-site visit to the homepage (from About or Support), Astro captures the incoming page for the slide before any script runs, so the old names showed during the slide and then changed.
+
+What changed:
+- `src/data/pillars.ts` and `functions/_lib/defaults.js` now carry the current portal names, so the first paint is right even with no saved copy in the browser.
+- Both layouts (`Base.astro`, `Page.astro`) define `window.__paintPillars(doc)` in the head boot script. It reads the saved copy in `localStorage` (`dalwadi-content`) and writes each pillar's name and title onto the columns, matching like `live.ts` (saved key first, then position). It only touches text, so it is safe to run more than once.
+- `Towers.astro` calls it from an inline script right after `</main>`, before first paint, so a returning visitor sees the latest saved names straight away.
+- The `astro:before-swap` handler in both layouts calls it on the incoming page, so the slide to the homepage shows the saved names.
+- The boot scripts in `Base.astro` and `Page.astro` are kept identical on purpose. Astro skips re-running an inline script whose text matches one already on the page, so keep any edit to one in the other.
+
+If staff rename a pillar later, a first-time visitor (no saved copy yet) sees the built-in name until the content request returns, usually under the homepage intro. Update the name in `src/data/pillars.ts` to keep that first paint right too.
+
+Files changed this run: `src/data/pillars.ts`, `functions/_lib/defaults.js`, `src/layouts/Base.astro`, `src/layouts/Page.astro`, `src/components/Towers.astro`, `HANDOFF.md`.

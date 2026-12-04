@@ -6,7 +6,7 @@ export const DEFAULT_CONTENT = {
     font: { label: "Cormorant", family: "Cormorant", stack: '"Cormorant", Georgia, serif' },
   },
   pillars: [
-    { key: "art", name: "Art", title: "The Art Pillar",
+    { key: "art", name: "Arts & Culture", title: "The Art Pillar",
       body: "Through House of Devi, we give artists room to create, and neighbors a place to gather around their work.",
       links: [{ label: "Visit House of Devi", href: "https://www.houseofdevi.org" }],
       impact: [
@@ -14,7 +14,7 @@ export const DEFAULT_CONTENT = {
         { stat: "40+", label: "Artists supported" },
         { text: "Placeholder impact summary for the Art pillar. Edit this in the staff portal under Pillars." },
       ] },
-    { key: "water", name: "Water", title: "The Water Pillar",
+    { key: "water", name: "Water Security", title: "The Water Pillar",
       body: "We partner with charity: water to fund safe, lasting water access for communities that have gone without.",
       links: [{ label: "Support charity: water", href: "https://www.charitywater.org" }],
       impact: [
@@ -23,7 +23,7 @@ export const DEFAULT_CONTENT = {
         { stat: "5,000+", label: "People reached" },
         { text: "Placeholder impact summary for the Water pillar. Edit this in the staff portal under Pillars." },
       ] },
-    { key: "education", name: "Education", title: "The Education Pillar",
+    { key: "education", name: "Education Access", title: "The Education Pillar",
       body: "We invest in the next generation of leaders through the Conrad N. Hilton College at the University of Houston.",
       links: [
         { label: "Explore Hilton College", href: "https://www.uh.edu/hilton-college/" },
@@ -33,7 +33,7 @@ export const DEFAULT_CONTENT = {
         { stat: "$120K", label: "Invested in Hilton College" },
         { text: "Placeholder impact summary for the Education pillar. Edit this in the staff portal under Pillars." },
       ] },
-    { key: "safety", name: "Safety", title: "The Domestic Safety Pillar",
+    { key: "safety", name: "Domestic Safety", title: "The Domestic Safety Pillar",
       body: "We stand with Daya and the Houston Area Women’s Center to support survivors as they rebuild.",
       links: [
         { label: "Daya", href: "https://www.dayahouston.org" },

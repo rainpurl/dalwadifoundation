@@ -36,6 +36,25 @@ const { title = site.name, description = 'Dalwadi Foundation: art, water, educat
           }
         } catch (e) {}
         try { window.__contentFetch = fetch('/api/content', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }); } catch (e) {}
+        // Write the saved pillar names and titles onto the columns before they are painted, so a
+        // renamed pillar never shows its old built-in name first. Called by an inline script right
+        // after the columns (full page load) and on the incoming page before an in-site swap.
+        // Same matching as live.ts: saved key first, then position. live.ts still does the rest.
+        window.__paintPillars = function(doc){
+          try {
+            var d = JSON.parse(localStorage.getItem('dalwadi-content') || 'null');
+            var ps = d && Array.isArray(d.pillars) ? d.pillars : null;
+            if (!ps) return;
+            var byKey = {}; ps.forEach(function(p){ if (p && p.key) byKey[p.key] = p; });
+            var tws = doc.querySelectorAll('.tower[data-i]');
+            for (var i = 0; i < tws.length; i++){
+              var tw = tws[i], p = byKey[tw.getAttribute('data-pillar')] || ps[+tw.getAttribute('data-i')];
+              if (!p) continue;
+              var n = tw.querySelector('.tower__name'); if (n && typeof p.name === 'string') n.textContent = p.name;
+              var t = tw.querySelector('.tp__title'); if (t && typeof p.title === 'string') t.textContent = p.title;
+            }
+          } catch (e) {}
+        };
       })();
     </script>
     <script is:inline>
@@ -88,6 +107,9 @@ const { title = site.name, description = 'Dalwadi Foundation: art, water, educat
           // instead; it survives the swap and is in place when the animation plays.
           if (!e.newDocument || !e.newDocument.documentElement) return;
           e.newDocument.documentElement.classList.toggle('nav-back', back);
+          // The slide captures the incoming page before live.ts runs, so put the saved pillar
+          // names on it now; otherwise the built-in names show during the slide.
+          if (window.__paintPillars) window.__paintPillars(e.newDocument);
           // Navigating in-site to the homepage: skip the splash on the INCOMING document so
           // the navbar and towers are already in their final position in the slide snapshot.
           // Otherwise the snapshot captures .app.is-intro (navbar translated off-screen) and
