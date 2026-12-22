@@ -1,0 +1,36 @@
+---
+// Radio buttons or checkboxes under one question. The question is a legend, so a screen reader
+// reads it with every choice. A single yes or no box works too: pass one option.
+interface Option { value: string; label: string; checked?: boolean; }
+interface Props {
+  legend: string;
+  name: string;
+  type?: 'radio' | 'checkbox';
+  options: Option[];
+  id?: string;        // only needed when two forms on a page share a name
+  hint?: string;
+  error?: string;
+  required?: boolean; // the browser enforces it for radios and for a single checkbox
+  class?: string;
+}
+const { legend, name, type = 'radio', options, id = `choice-${name}`, hint, error, required = false, class: extra } = Astro.props;
+const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+const enforce = required && (type === 'radio' || options.length === 1);
+---
+<fieldset class:list={['ui-choice', extra]} id={id} aria-describedby={described}>
+  <legend>{legend}{required && <span class="ui-choice__req"> (required)</span>}</legend>
+  {hint && <p class="ui-choice__hint" id={`${id}-hint`}>{hint}</p>}
+  {options.map((o) => (
+    <label><input type={type} name={name} value={o.value} checked={o.checked} required={enforce} aria-invalid={error && type === 'checkbox' ? 'true' : undefined} /><span>{o.label}</span></label>
+  ))}
+  {error && <p class="ui-choice__error" id={`${id}-error`}>Error: {error}</p>}
+</fieldset>
+<style>
+  .ui-choice{ margin: 0 0 1.1rem; padding: 0; border: 0; min-width: 0; text-align: left; }
+  .ui-choice legend{ padding: 0; margin-bottom: .35rem; font-size: .95rem; font-weight: 600; color: var(--ink); }
+  .ui-choice__req{ font-weight: 400; color: var(--ink-soft); }
+  .ui-choice__hint{ margin: 0 0 .35rem; font-size: .9rem; line-height: 1.45; color: var(--ink-soft); }
+  .ui-choice__error{ margin: .35rem 0 0; font-size: .9rem; font-weight: 600; line-height: 1.45; color: #a12622; }
+  .ui-choice label{ display: flex; align-items: center; gap: .6em; min-height: 36px; font-weight: 400; color: var(--ink); }
+  .ui-choice input{ flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--royal); }
+</style>

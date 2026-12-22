@@ -1,0 +1,13 @@
+---
+// Body copy in the site's text styles. All of them pass 4.5:1 on the sky, white and card
+// backgrounds. "body" wraps paragraphs, lists and links; "lede" and "small" are one paragraph.
+interface Props {
+  look?: 'body' | 'lede' | 'small';
+  class?: string;
+  [attr: string]: any;
+}
+const { look = 'body', class: extra, ...rest } = Astro.props;
+const Tag = look === 'body' ? 'div' : 'p';
+const looks = { body: 'prose', lede: 'lede', small: 'note' };
+---
+<Tag {...rest} class:list={[looks[look], extra]}><slot /></Tag>

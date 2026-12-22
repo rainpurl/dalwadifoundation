@@ -1,0 +1,20 @@
+---
+// Button or link with the site's metal look. With href it renders a link, without it a button.
+// size="icon" needs an aria-label, since an icon alone has no words for a screen reader.
+interface Props {
+  href?: string;
+  variant?: 'silver' | 'dark';
+  size?: 'md' | 'sm' | 'icon';
+  newTab?: boolean; // opens in a new tab, and says so to screen readers
+  class?: string;
+  [attr: string]: any;
+}
+const { href, variant = 'silver', size = 'md', newTab = false, class: extra, ...rest } = Astro.props;
+if (size === 'icon' && !rest['aria-label']) throw new Error('Button: size="icon" needs an aria-label.');
+const Tag = href ? 'a' : 'button';
+const base = href
+  ? { href, ...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}) }
+  : { type: 'button' };
+const look = ['metal', variant === 'dark' && 'metal--dark', size === 'sm' && 'metal--sm', size === 'icon' && 'metal--back', extra];
+---
+<Tag {...base} {...rest} class:list={look}><slot />{href && newTab && <span class="sr-only"> (opens in a new tab)</span>}</Tag>

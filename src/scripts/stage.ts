@@ -60,21 +60,59 @@
     var veilEl = document.getElementById('pick-veil');
     var modalEl = document.getElementById('pillar-modal');
     var modalContent = document.getElementById('pillar-modal-content');
-    function showModal(){ if (veilEl) veilEl.classList.add('is-on'); if (modalEl){ modalEl.classList.add('is-on'); modalEl.setAttribute('aria-hidden', 'false'); } }
-    function hideModal(){ if (veilEl) veilEl.classList.remove('is-on'); if (modalEl){ modalEl.classList.remove('is-on'); modalEl.setAttribute('aria-hidden', 'true'); } }
-    function fillModal(t: any){ var panel = t.querySelector('.tower__panel'); if (panel && modalContent) modalContent.innerHTML = panel.innerHTML; }
+    // While the card or an impact page is open, everything behind it is inert: Tab and screen
+    // readers cannot wander into it. `keep` lists the parts that stay usable.
+    function setBehind(off: boolean, keep: any[]){
+      var parts = [document.querySelector('.skip')].concat(Array.prototype.slice.call(app!.children));
+      parts.forEach(function(el: any){ if (el) el.toggleAttribute('inert', off && keep.indexOf(el) < 0); });
+    }
+    function btnOf(t: any){ return t.querySelector('.tower__btn') as HTMLElement; }
+    var cardFor: any = null; // the column whose card is open
+    function showModal(t: any){
+      cardFor = t;
+      if (veilEl) veilEl.classList.add('is-on');
+      if (modalEl){
+        modalEl.classList.add('is-on'); modalEl.setAttribute('aria-hidden', 'false');
+        modalEl.setAttribute('aria-labelledby', 'card-' + t.getAttribute('data-pillar') + '-title');
+        modalEl.scrollTop = 0; modalEl.focus({ preventScroll: true });
+      }
+      setBehind(true, [veilEl, modalEl]);
+    }
+    function hideModal(){
+      if (veilEl) veilEl.classList.remove('is-on'); if (modalEl){ modalEl.classList.remove('is-on'); modalEl.setAttribute('aria-hidden', 'true'); }
+      if (!cardFor) return;
+      var t = cardFor; cardFor = null;
+      setBehind(false, []); btnOf(t).focus({ preventScroll: true }); // back to where the visitor was
+    }
+    function fillModal(t: any){
+      var panel = t.querySelector('.tower__panel'); if (!panel || !modalContent) return;
+      modalContent.innerHTML = panel.innerHTML;
+      // The copy gets its own ids, so no id is on the page twice.
+      Array.prototype.forEach.call(modalContent.querySelectorAll('[id]'), function(el: any){ el.id = 'card-' + el.id; });
+      Array.prototype.forEach.call(modalContent.querySelectorAll('[aria-labelledby]'), function(el: any){
+        el.setAttribute('aria-labelledby', el.getAttribute('aria-labelledby').split(' ').map(function(id: string){ return 'card-' + id; }).join(' '));
+      });
+    }
+
+    // ---- which column is showing its text, for aria-expanded and Escape ----
+    // Focus alone reveals a column (CSS :focus-within) except on phones, which use the card.
+    function hasFocus(t: any){ return t.contains(document.activeElement); }
+    function isShown(t: any){ return t.classList.contains('is-open') || (!isPhone() && hasFocus(t) && !t.classList.contains('is-dismissed')); }
+    function syncAria(){ towers.forEach(function(t: any){ btnOf(t).setAttribute('aria-expanded', String(isShown(t))); }); }
+    // Raise a focused column again without moving the visitor off it.
+    function dismiss(t: any){ t.classList.add('is-dismissed'); btnOf(t).focus({ preventScroll: true }); syncAria(); }
+    var hushed: any = null; // column closed with Escape while the cursor is still over it
 
     function clearHover(){ for (var i = 0; i < towers.length; i++) towers[i].classList.remove('is-hover'); }
     function closeTowers(){
-      towers.forEach(function(t: any){ t.classList.remove('is-open'); t.style.transform = '';
-        var b = t.querySelector('.tower__btn'); if (b) b.setAttribute('aria-expanded', 'false'); });
+      towers.forEach(function(t: any){ t.classList.remove('is-open'); t.style.transform = ''; });
       if (towersWrap) towersWrap.classList.remove('is-solo');
       hideModal();
+      syncAria();
     }
     function openTower(t: any){
-      closeTowers(); t.classList.add('is-open');
-      var b = t.querySelector('.tower__btn'); if (b) b.setAttribute('aria-expanded', 'true');
-      if (isPhone()){ fillModal(t); showModal(); }
+      closeTowers(); t.classList.add('is-open'); syncAria();
+      if (isPhone()){ fillModal(t); showModal(t); }
       else {
         if (towersWrap) towersWrap.classList.add('is-solo');
         var r = t.getBoundingClientRect();
@@ -101,7 +139,8 @@
           // exclude the bottom strip so hovering the nav bar doesn't sink a column
           if (hx >= r.left && hx <= r.right && hy >= r.top && hy <= r.bottom - 72){ hit = towers[i]; }
         }
-        for (var j = 0; j < towers.length; j++) towers[j].classList.toggle('is-hover', towers[j] === hit);
+        if (hit !== hushed) hushed = null;
+        for (var j = 0; j < towers.length; j++) towers[j].classList.toggle('is-hover', towers[j] === hit && hit !== hushed);
       };
       window.addEventListener('pointermove', function(e){ hx = e.clientX; hy = e.clientY; if (!hraf) hraf = requestAnimationFrame(hoverTest); }, { passive: true, signal: signal });
       document.addEventListener('mouseleave', function(){ clearHover(); restTilt(); }, { signal: signal });
@@ -118,7 +157,7 @@
     if (touchCapable || !hoverCapable || reduce){
       app.addEventListener('click', function(e: any){
         if (!app!.classList.contains('is-revealed')) return;
-        if (e.target.closest('.pillar-modal') || e.target.closest('.foundation') || e.target.closest('.tp__actions')) return;
+        if (e.target.closest('.pillar-modal') || e.target.closest('.foundation') || e.target.closest('.tp__actions') || e.target.closest('.tower__btn')) return;
         var t = towerAtX(e.clientX), within = false;
         if (t){ var r = t.getBoundingClientRect(); within = e.clientY >= r.top && e.clientY <= r.bottom; }
         if (t && within){ t.classList.contains('is-open') ? closeTowers() : openTower(t); }
@@ -131,10 +170,20 @@
     var impactEl = document.getElementById('impact');
     var impactClose = document.getElementById('impact-close');
     function towerByKey(k: string){ for (var i = 0; i < towers.length; i++){ if (towers[i].getAttribute('data-pillar') === k) return towers[i]; } return null; }
-    function closeImpact(){
+    function closeImpact(byKey: boolean){
+      if (!app!.classList.contains('is-impact')) return;
+      var from = towerByKey(app!.getAttribute('data-impact') || '');
+      setBehind(false, []);
+      // Put focus back where the visitor left off, before the panel hides. From the keyboard that
+      // is the "Our impact" button. After a click or tap it is the column, kept raised.
+      if (from){
+        if (byKey && !isPhone()) from.querySelector('.impact-btn').focus({ preventScroll: true });
+        else { from.classList.add('is-dismissed'); btnOf(from).focus({ preventScroll: true }); }
+      }
       app!.classList.remove('is-impact'); app!.removeAttribute('data-impact');
       towers.forEach(function(t: any){ t.classList.remove('is-impact-active', 'fly-l', 'fly-r'); t.style.transform = ''; });
       if (impactEl) impactEl.setAttribute('aria-hidden', 'true');
+      syncAria();
     }
     function openImpact(key: string){
       var active = towerByKey(key); if (!active) return;
@@ -156,16 +205,28 @@
       var t1 = panel && panel.querySelector('.tp__title');
       var b1 = panel && panel.querySelector('.tp__body');
       if (titleEl) titleEl.textContent = (t1 && t1.textContent) || '';
-      if (bodyEl) bodyEl.textContent = (b1 && b1.textContent) || '';
+      if (bodyEl){
+        var plain = b1 ? b1.cloneNode(true) as HTMLElement : null; // without the hidden new-tab notes
+        if (plain) Array.prototype.forEach.call(plain.querySelectorAll('.sr-only'), function(n: any){ n.remove(); });
+        bodyEl.textContent = (plain && plain.textContent) || '';
+      }
       var holder = active.querySelector('.tower__impact');
       if (cardsEl){
         cardsEl.innerHTML = holder ? holder.innerHTML : '';
-        Array.prototype.forEach.call(cardsEl.children, function(c: any, i: number){ c.style.setProperty('--k', String(i)); });
+        // Read out as a list with a count. An empty list would be an error, so no role then.
+        if (cardsEl.children.length) cardsEl.setAttribute('role', 'list'); else cardsEl.removeAttribute('role');
+        Array.prototype.forEach.call(cardsEl.children, function(c: any, i: number){ c.setAttribute('role', 'listitem'); c.style.setProperty('--k', String(i)); });
       }
       app!.classList.add('is-impact'); app!.setAttribute('data-impact', key);
-      if (impactEl){ impactEl.setAttribute('aria-hidden', 'false'); impactEl.scrollTop = 0; }
+      if (impactEl){
+        impactEl.setAttribute('aria-hidden', 'false'); impactEl.scrollTop = 0;
+        impactEl.focus({ preventScroll: true });
+        // The nav bar stays on screen and usable; the columns and announcement behind do not.
+        setBehind(true, [impactEl, app!.querySelector('.foundation')]);
+      }
     }
-    if (impactClose) impactClose.addEventListener('click', closeImpact, { signal: signal });
+    // A click made with the keyboard has detail 0.
+    if (impactClose) impactClose.addEventListener('click', function(e){ closeImpact(e.detail === 0); }, { signal: signal });
     document.addEventListener('click', function(e: any){
       var btn = e.target && e.target.closest ? e.target.closest('[data-impact-open]') : null;
       if (!btn) return;
@@ -173,15 +234,40 @@
       openImpact(btn.getAttribute('data-impact-open'));
     }, { signal: signal });
 
-    // ---- keyboard aria (CSS :focus-within drives the sink) ----
+    // ---- keyboard and screen readers (CSS :focus-within drives the sink) ----
+    // The column buttons ignore the pointer (see the top of this file), so a click on one always
+    // comes from a key press or a screen reader.
     towers.forEach(function(t: any){
-      var b = t.querySelector('.tower__btn'); if (!b) return;
-      t.addEventListener('focusin', function(){ b.setAttribute('aria-expanded', 'true'); }, { signal: signal });
-      t.addEventListener('focusout', function(){ if (!t.contains(document.activeElement)) b.setAttribute('aria-expanded', 'false'); }, { signal: signal });
+      var focusedAt = 0;
+      t.addEventListener('focusin', function(e: any){
+        if (!t.contains(e.relatedTarget)) focusedAt = Date.now();
+        // A column opened by touch hides the others, so close it before focus lands on one of them.
+        if (!t.classList.contains('is-open') && towersWrap && towersWrap.classList.contains('is-solo')) closeTowers();
+        syncAria();
+      }, { signal: signal });
+      t.addEventListener('focusout', function(e: any){
+        if (t.contains(e.relatedTarget)) return;
+        t.classList.remove('is-dismissed'); syncAria();
+      }, { signal: signal });
+      btnOf(t).addEventListener('click', function(){
+        if (!app!.classList.contains('is-revealed')) return;
+        if (isPhone()){ openTower(t); return; }
+        if (!isShown(t)){ t.classList.remove('is-dismissed'); btnOf(t).focus({ preventScroll: true }); syncAria(); return; }
+        // Some screen readers focus and press in one go: that means "open", not "open then close".
+        if (Date.now() - focusedAt < 400) return;
+        closeTowers(); dismiss(t);
+      }, { signal: signal });
     });
     var closeBtn = document.getElementById('pillar-modal-close');
     if (closeBtn) closeBtn.addEventListener('click', closeTowers, { signal: signal });
-    document.addEventListener('keydown', function(e){ if (e.key === 'Escape'){ clearHover(); closeImpact(); closeTowers(); } }, { signal: signal });
+    document.addEventListener('keydown', function(e){
+      if (e.key !== 'Escape') return;
+      if (app!.classList.contains('is-impact')){ closeImpact(true); return; }
+      hushed = towers.filter(function(t: any){ return t.classList.contains('is-hover'); })[0] || null;
+      var card = cardFor, focused = towers.filter(hasFocus)[0];
+      clearHover(); closeTowers();
+      if (focused && !card && !isPhone()) dismiss(focused);
+    }, { signal: signal });
   }
 
   if (!(window as any).__stageWired){ (window as any).__stageWired = true; document.addEventListener('astro:page-load', init); }

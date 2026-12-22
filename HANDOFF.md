@@ -73,6 +73,7 @@ A cinematic one-page landing site for **The Dalwadi Foundation**, a nonprofit or
 - `Foundation.astro` - the bottom "foundation" navbar (logo center, About left, Support right)
 - `Brand.astro` - logo mark + wordmark (splash and navbar)
 - `BackButton.astro` - sub-page back button
+- `ui/` - accessible text, button and form pieces for new content (see `ui/README.md`)
 
 **Client scripts - `src/scripts/`**
 - `stage.ts` - landing intro timeline + pillar open/close + **the cursor-turn/glare logic** (`--ry` / `--shine`)
@@ -448,3 +449,24 @@ Cost: on the free plan, Pages Functions and KV each allow 100,000 requests a day
 Testing: checked with `wrangler pages dev` and local KV (routing, headers, the escaped JSON round trip, text and link rewrites), and in jsdom (no `/api/content` call on served pages, a stale browser copy loses to the served content, the swap paint uses the incoming page, and the built page alone still falls back to the request). Local `astro dev` has no functions, so it uses the fallback.
 
 Files changed this run: `src/assets/fonts/*` (new), `src/styles/global.css`, `src/layouts/Base.astro`, `src/layouts/Page.astro`, `src/scripts/live.ts`, `src/scripts/portal.ts`, `src/components/Foundation.astro`, `functions/_lib/page.js` (new), `functions/index.js` (new), `functions/about.js` (new), `functions/contribute.js` (new), `HANDOFF.md`.
+
+## Changelog 2026-12-22: Accessibility pass on the four pillars (WCAG 2.2 AA)
+
+Covers each pillar's column and panel, its phone card, and its "Our impact" page. About, Support and the staff portal were not part of this pass. The look is unchanged on purpose.
+
+What changed:
+- **Tab order:** in `Towers.astro` each column's button now comes before its panel. Before, Tab skipped every panel, so the partner links and "Our impact" could only be reached with Shift+Tab.
+- **Keyboard on a column:** focus still opens it. Enter or Space toggles it and Escape closes it, with focus staying put (`.is-dismissed` in `stage.ts` and `global.css`). On phones and at high zoom, Enter opens the card.
+- **Card and impact page:** focus moves in on open and back to where it was on close, and what sits behind is `inert`. After a mouse or tap close, the column still rises as before. The card names itself after its pillar, and its copied ids get a `card-` prefix so none repeat.
+- **Spoken names and structure:** a column's button is named by the label on it, so a rename in the portal is spoken too. The page's `h1` is now hidden text in `index.astro`, because phones hide the wordmark. Impact cards are a list. Staff "H1" and "H2" text inside a pillar is announced as level 3 and 4 (`aria-level`), with the same look. Links that open a new tab say so.
+- **Focus ring:** ivory on the navy bars, where the blue ring could not be seen. Only keyboard users see it.
+- **Zoom:** the phone card scrolls when it is taller than the screen, and in windows under 580 px high the panel does too. Before, their tops were cut off.
+- **Components:** `src/components/ui/` (new) has Heading, Text, TextLink, Button, Field, ChoiceGroup and FormStatus. The pillar buttons already use Button.
+
+Still open, because the fix would show (lowest measured contrast, 4.5 needed):
+- **Pillar names on the columns:** 1.7. Passes at 4.7 or more with the `.face--front` stops at 8% and 18% (now 12% and 30%) and its glare (`::before`) at `opacity: .35`.
+- **"Our impact" and Back buttons on hover:** 2.9. Passes at 4.5 with `.metal--dark:hover::before{ opacity: .55 }`.
+- **Hilton, Daya and HAWC buttons on hover:** 1.7. Passes at 5 or more with a darker start to each hover gradient and a glow of `.15`.
+- **Floating columns:** they bob without end and have no pause control (WCAG 2.2.2). Stopping the bob after 5 seconds, or a small pause button, would pass. It already stops for visitors who ask their device for less motion.
+
+Files changed this run: `src/components/Towers.astro`, `src/components/Brand.astro`, `src/components/ui/*` (new), `src/pages/index.astro`, `src/scripts/stage.ts`, `src/scripts/live.ts`, `src/styles/global.css`, `HANDOFF.md`.

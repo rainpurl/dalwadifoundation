@@ -1,5 +1,6 @@
 ---
 import { pillars } from '../data/pillars';
+import Button from './ui/Button.astro';
 ---
 
 <!--
@@ -8,30 +9,36 @@ import { pillars } from '../data/pillars';
   the front (--shine). The text panel sits BEHIND the column and is revealed purely
   by the opaque column sinking past it (true occlusion - no fade). data-p / data-plink
   let live.ts patch copy that staff edit in the portal.
+  The column's button comes before its panel so Tab goes from the button into the panel. The
+  visible name (.tower__name) is also the button's spoken name, so a rename keeps them in step.
 -->
 <main class="city" aria-label="The four pillars">
-  <div class="towers" id="towers">
+  <div class="towers" id="towers" tabindex="-1">
     {pillars.map((p, i) => (
       <div class="tower" data-pillar={p.key} data-i={i} style={`--i:${i}`}>
+        <button class="tower__btn" type="button" aria-expanded="false" aria-controls={`panel-${p.key}`}>
+          <span class="tower__rise"><span class="tower__bob"><span class="tower__lift"><span class="tower__box">
+            <span class="face face--top" aria-hidden="true"></span>
+            <span class="face face--left" aria-hidden="true"></span>
+            <span class="face face--right" aria-hidden="true"></span>
+            <span class="face face--front"><span class="tower__name" data-p={`${p.key}.name`}>{p.name}</span></span>
+          </span></span></span></span>
+          <span class="sr-only"> pillar</span>
+        </button>
+
         <div class="tower__panel" id={`panel-${p.key}`} role="group" aria-labelledby={`${p.key}-title`}>
           <h2 class="tp__title" id={`${p.key}-title`} data-p={`${p.key}.title`}>{p.title}</h2>
           <div class="tp__body prose" data-p={`${p.key}.body`}>{p.body}</div>
           <div class="tp__actions">
-            <button class="metal metal--dark metal--sm impact-btn" type="button" data-impact-open={p.key} aria-haspopup="dialog">Our impact</button>
+            <Button variant="dark" size="sm" class="impact-btn" id={`${p.key}-impact`} aria-labelledby={`${p.key}-impact ${p.key}-title`} data-impact-open={p.key} aria-haspopup="dialog">Our impact</Button>
             {p.links.map((l, j) => {
               // Portal links match baked buttons by position, counting only non-fixed links.
               // A fixed link gets no data-plink, so live.ts never overwrites it.
               const k = p.links.slice(0, j).filter((x) => !x.fixed).length;
               return (
-                <a
-                  class="metal metal--sm"
-                  href={l.href}
-                  data-plink={l.fixed ? undefined : `${p.key}.${k}.href`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <Button size="sm" href={l.href} newTab data-plink={l.fixed ? undefined : `${p.key}.${k}.href`}>
                   <span data-plink={l.fixed ? undefined : `${p.key}.${k}.label`}>{l.label}</span>{!l.ghost && <span class="arr" aria-hidden="true"> →</span>}
-                </a>
+                </Button>
               );
             })}
           </div>
@@ -45,15 +52,6 @@ import { pillars } from '../data/pillars';
               : <div class="icard"><span class="icard__stat">{c.stat}</span><span class="icard__label">{c.label}</span></div>
           ))}
         </div>
-
-        <button class="tower__btn" type="button" aria-expanded="false" aria-controls={`panel-${p.key}`} aria-label={`${p.name} pillar`}>
-          <span class="tower__rise"><span class="tower__bob"><span class="tower__lift"><span class="tower__box">
-            <span class="face face--top" aria-hidden="true"></span>
-            <span class="face face--left" aria-hidden="true"></span>
-            <span class="face face--right" aria-hidden="true"></span>
-            <span class="face face--front" aria-hidden="true"><span class="tower__name" data-p={`${p.key}.name`}>{p.name}</span></span>
-          </span></span></span></span>
-        </button>
       </div>
     ))}
   </div>

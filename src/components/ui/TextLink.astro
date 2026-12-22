@@ -1,0 +1,15 @@
+---
+// Link inside a sentence. Always underlined, so color is never the only sign that it is a link.
+interface Props {
+  href: string;
+  newTab?: boolean; // opens in a new tab, and says so to screen readers
+  class?: string;
+  [attr: string]: any;
+}
+const { href, newTab = false, class: extra, ...rest } = Astro.props;
+const tab = newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+---
+<a href={href} {...tab} {...rest} class:list={['text-link', extra]}><slot />{newTab && <span class="sr-only"> (opens in a new tab)</span>}</a>
+<style>
+  .text-link{ color: var(--navy); text-decoration: underline; text-underline-offset: 2px; }
+</style>
