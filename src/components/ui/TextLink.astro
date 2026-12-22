@@ -1,0 +1,13 @@
+---
+// Link inside a sentence. Always underlined, so color is never the only sign that it is a link.
+// Its style is .text-link in global.css: a <style> tag here would add a space after the link.
+interface Props {
+  href: string;
+  newTab?: boolean; // opens in a new tab, and says so to screen readers
+  class?: string;
+  [attr: string]: any;
+}
+const { href, newTab = false, class: extra, ...rest } = Astro.props;
+const tab = newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+---
+<a href={href} {...tab} {...rest} class:list={['text-link', extra]}><slot />{newTab && <span class="sr-only"> (opens in a new tab)</span>}</a>

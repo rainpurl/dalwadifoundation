@@ -6,6 +6,16 @@
   function setText(el: Element, v: any){ if (typeof v === 'string') (el as HTMLElement).textContent = v; }
   function looksHtml(s: any){ return /<[a-z][\s\S]*>/i.test(typeof s === 'string' ? s : ''); }
   function setRich(el: Element, v: any){ if (v == null) return; var s = String(v); if (looksHtml(s)) (el as HTMLElement).innerHTML = sanitizeRich(s); else (el as HTMLElement).textContent = s; }
+  // Hidden words for screen readers on links that open a new tab (same as ui/Button.astro).
+  function newTabNote(){ var s = document.createElement('span'); s.className = 'sr-only'; s.textContent = ' (opens in a new tab)'; return s; }
+  // Pillar rich text sits under an h2, so a staff "H1" there must not be read as a page title.
+  // The tags (and so the look) stay; aria-level gives screen readers the right depth.
+  function setPillarRich(el: Element, v: any){
+    if (v == null) return;
+    setRich(el, v);
+    Array.prototype.forEach.call(el.querySelectorAll('h1, h2, h3'), function(h: any){ h.setAttribute('aria-level', String(+h.tagName.charAt(1) + 2)); });
+    Array.prototype.forEach.call(el.querySelectorAll('a[target="_blank"]'), function(a: any){ a.appendChild(newTabNote()); });
+  }
   function setBody(el: Element, v: any){
     if (Array.isArray(v)){
       el.innerHTML = '';
@@ -123,7 +133,7 @@
         if (!p) return;
         Array.prototype.forEach.call(tw.querySelectorAll('[data-p]'), function(el: any){
           var key = el.getAttribute('data-p').split('.').pop();
-          if (key === 'body') setRich(el, p.body); else setText(el, p[key]);
+          if (key === 'body') setPillarRich(el, p.body); else setText(el, p[key]);
         });
         Array.prototype.forEach.call(tw.querySelectorAll('[data-plink]'), function(el: any){
           var parts = el.getAttribute('data-plink').split('.'); var link = p.links && p.links[+parts[1]];
@@ -152,7 +162,7 @@
             a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer');
             var s = document.createElement('span');
             s.setAttribute('data-plink', pk + '.' + j + '.label'); s.textContent = l.label || '';
-            a.appendChild(s); acts.appendChild(a); added = true;
+            a.appendChild(s); a.appendChild(newTabNote()); acts.appendChild(a); added = true;
           });
           // metal.ts binds the cursor highlight on page load; ask it to bind the new buttons too.
           if (added) document.dispatchEvent(new Event('metal:bind'));
@@ -166,7 +176,7 @@
             var card = document.createElement('div');
             if (c.text){
               card.className = 'icard icard--text';
-              var pp = document.createElement('div'); pp.className = 'prose'; setRich(pp, c.text); card.appendChild(pp);
+              var pp = document.createElement('div'); pp.className = 'prose'; setPillarRich(pp, c.text); card.appendChild(pp);
             } else {
               card.className = 'icard';
               var st = document.createElement('span'); st.className = 'icard__stat'; st.textContent = c.stat || '';

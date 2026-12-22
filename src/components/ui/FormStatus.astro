@@ -1,0 +1,10 @@
+---
+// Where a form says what happened ("Sent", "2 fields need fixing"). Screen readers announce the
+// text when a script changes it, with no focus move. It must be on the page, empty, from the start.
+interface Props { id: string; class?: string; }
+const { id, class: extra } = Astro.props;
+---
+<p id={id} role="status" class:list={['ui-status', extra]}><slot /></p>
+<style>
+  .ui-status{ margin: 0 0 1.1rem; min-height: 1.5em; font-weight: 600; line-height: 1.5; color: var(--ink); }
+</style>

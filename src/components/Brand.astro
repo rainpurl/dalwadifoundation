@@ -7,6 +7,8 @@ import { site } from '../data/site';
    • .brandmark (the logo) settles into the center of the foundation bar
    • .wordmark rises to the top of the page
   live.ts swaps the logo source if a staff member uploads a replacement.
+  The page's real h1 is in index.astro: phones hide this wordmark after the intro, which
+  would leave them with no h1.
 -->
 <img class="brandmark" id="brandmark" src="/logo.svg" alt="" aria-hidden="true" />
-<h1 class="wordmark" id="wordmark">{site.name}</h1>
+<p class="wordmark" id="wordmark" aria-hidden="true">{site.name}</p>

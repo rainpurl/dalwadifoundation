@@ -1,0 +1,15 @@
+---
+// Heading whose look is chosen apart from its level, so the outline never skips a level just to
+// get a size. One level 1 per page; under a pillar title (level 2) start at 3.
+interface Props {
+  level: 1 | 2 | 3 | 4 | 5 | 6;
+  look?: 'page' | 'section' | 'card' | 'panel';
+  class?: string;
+  [attr: string]: any;
+}
+const { level, look = 'section', class: extra, ...rest } = Astro.props;
+if (![1, 2, 3, 4, 5, 6].includes(level)) throw new Error('Heading: level must be 1 to 6.');
+const Tag = `h${level}` as any;
+const looks = { page: 'title', section: 'section-h', card: 'about-card__h', panel: 'tp__title' };
+---
+<Tag {...rest} class:list={[looks[look], extra]}><slot /></Tag>
