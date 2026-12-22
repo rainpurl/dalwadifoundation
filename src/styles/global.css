@@ -645,7 +645,7 @@ html{ overflow-x: clip; }
 .gthumb__x:hover{ background: #cf4b4b; }
 
 /* About custom sections (rendered on the light About page) */
-.prose a{ color: var(--navy); text-decoration: underline; text-underline-offset: 2px; }
+.prose a, .text-link{ color: var(--navy); text-decoration: underline; text-underline-offset: 2px; }
 .about-sections .prose{ margin-top: 1.1em; }
 
 /* Rich text editor in the staff About sheet (matches .field's light styling) */
